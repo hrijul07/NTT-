@@ -1,0 +1,13 @@
+/**
+ * Complete Hack computer: CPU + Memory + ROM32K instruction memory.
+ */
+CHIP Computer {
+    IN reset;
+    OUT outM[16], writeM, addressM[15], pc[15];
+
+    PARTS:
+    ROM32K(address=pc, out=instruction);
+    CPU(inM=memoryOut, instruction=instruction, reset=reset,
+        outM=outM, writeM=writeM, addressM=addressM, pc=pc);
+    Memory(in=outM, load=writeM, address=addressM, out=memoryOut);
+}

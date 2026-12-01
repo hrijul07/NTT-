@@ -1,0 +1,8 @@
+Local assembler checks
+Box.asm: PASS (38 machine instructions)
+Add.asm: PASS (assembled)
+Max.asm: PASS (assembled)
+Rect.asm: PASS (assembled)
+Pong.asm fixture: PASS (assembled)
+Invalid instruction diagnostic: Line 2: invalid computation 'Q'
+Note: these are local assembler checks, not official Nand2Tetris simulator test results.

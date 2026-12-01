@@ -1,0 +1,46 @@
+/**
+ * Hack CPU: executes A-instructions and C-instructions.
+ * Uses the standard Nand2Tetris built-in primitive chips.
+ */
+CHIP CPU {
+    IN inM[16], instruction[16], reset;
+    OUT outM[16], writeM, addressM[15], pc[15];
+
+    PARTS:
+    Not(in=instruction[15], out=isAInstruction);
+    And(a=instruction[15], b=true, out=isCInstruction);
+
+    // A-register input: A-instruction value or ALU result when dest-A is set.
+    And(a=isCInstruction, b=instruction[5], out=loadAFromALU);
+    Or(a=isAInstruction, b=loadAFromALU, out=loadA);
+    Mux16(a=instruction, b=aluOut, sel=isCInstruction, out=aInput);
+    ARegister(in=aInput, load=loadA, out=aReg, out[0..14]=addressM);
+
+    // D-register is written only by a C-instruction with dest-D set.
+    And(a=isCInstruction, b=instruction[4], out=loadD);
+    DRegister(in=aluOut, load=loadD, out=dReg);
+
+    // ALU y-input is A for a-instructions, M for c-instructions with a-bit set.
+    Mux16(a=aReg, b=inM, sel=instruction[12], out=aluY);
+    ALU(x=dReg, y=aluY,
+        zx=instruction[11], nx=instruction[10],
+        zy=instruction[9], ny=instruction[8],
+        f=instruction[7], no=instruction[6],
+        out=aluOut, out=outM, zr=zr, ng=ng);
+
+    // Memory write is asserted only for C-instructions with dest-M set.
+    And(a=isCInstruction, b=instruction[3], out=writeM);
+
+    // Decode the three jump bits against the ALU status flags.
+    Not(in=ng, out=notNegative);
+    Not(in=zr, out=notZero);
+    And(a=notNegative, b=notZero, out=positive);
+    And(a=instruction[2], b=ng, out=jumpNegative);
+    And(a=instruction[1], b=zr, out=jumpZero);
+    And(a=instruction[0], b=positive, out=jumpPositive);
+    Or(a=jumpNegative, b=jumpZero, out=jumpPart);
+    Or(a=jumpPart, b=jumpPositive, out=jumpCondition);
+    And(a=isCInstruction, b=jumpCondition, out=loadPC);
+
+    PC(in=aReg, load=loadPC, inc=true, reset=reset, out=pc);
+}
